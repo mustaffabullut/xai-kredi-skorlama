@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAI Kredi Skorlama & Karar Şeffaflığı Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="/frontend/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar: Musteri Veri Girisi -->
+        <aside class="sidebar glass">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-shield-halved logo-icon"></i>
+                    <h2>XAI Score</h2>
+                </div>
+                <p class="subtitle">Açıklanabilir Kredi Risk Değerlendirme Sistemi</p>
+            </div>
+
+            <!-- Hazir Sablonlar (Templates) -->
+            <div class="section-templates">
+                <h3><i class="fa-solid fa-user-gear"></i> Hızlı Test Profilleri</h3>
+                <div class="template-buttons">
+                    <button type="button" class="btn btn-outline" id="load-good-profile">
+                        <i class="fa-solid fa-user-check text-success"></i> Düşük Riskli Profil
+                    </button>
+                    <button type="button" class="btn btn-outline" id="load-bad-profile">
+                        <i class="fa-solid fa-user-xmark text-danger"></i> Yüksek Riskli Profil
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Tab Basliklari -->
+            <div class="form-tabs">
+                <button type="button" class="tab-btn active" data-tab="tab-financial">
+                    <i class="fa-solid fa-wallet"></i> Mali
+                </button>
+                <button type="button" class="tab-btn" data-tab="tab-loan">
+                    <i class="fa-solid fa-hand-holding-dollar"></i> Kredi
+                </button>
+                <button type="button" class="tab-btn" data-tab="tab-personal">
+                    <i class="fa-solid fa-user-tie"></i> Kişisel
+                </button>
+            </div>
+
+            <!-- Kredi Basvuru Formu -->
+            <form id="scoring-form">
+                <!-- TAB 1: Mali Durum -->
+                <div class="tab-content active" id="tab-financial">
+                    <div class="form-group">
+                        <label for="checking_account_status">Vadesiz Hesap Durumu</label>
+                        <select id="checking_account_status" required>
+                            <option value="A11">&lt; 0 TL (Negatif bakiye)</option>
+                            <option value="A12">0 - 20.000 TL arası</option>
+                            <option value="A13">&gt;= 20.000 TL / Maaş hesabı &gt;= 1 yıl</option>
+                            <option value="A14" selected>Hesap Yok</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="savings_account">Birikim Hesabı / Tahvil</label>
+                        <select id="savings_account" required>
+                            <option value="A61" selected>&lt; 10.000 TL</option>
+                            <option value="A62">10.000 - 50.000 TL arası</option>
+                            <option value="A63">50.000 - 100.000 TL arası</option>
+                            <option value="A64">&gt;= 100.000 TL</option>
+                            <option value="A65">Bilinmiyor / Hesap yok</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="credit_history">Kredi Ödeme Geçmişi</label>
+                        <select id="credit_history" required>
+                            <option value="A30">Kredi alınmadı / tümü ödendi</option>
+                            <option value="A31">Bu bankadaki tüm krediler ödendi</option>
+                            <option value="A32" selected>Mevcut krediler düzenli ödeniyor</option>
+                            <option value="A33">Geçmişte ödemelerde gecikme var</option>
+                            <option value="A34">Kritik hesap / başka bankalarda kredi</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="other_installment_plans">Diğer Taksit Planları</label>
+                        <select id="other_installment_plans" required>
+                            <option value="A141">Banka</option>
+                            <option value="A142">Mağaza</option>
+                            <option value="A143" selected>Yok</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="installment_rate">Mevcut Taksit Oranı (% Gelir)</label>
+                        <input type="number" id="installment_rate" min="1" max="10" value="2" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="existing_credits">Aktif Kredi Sayısı (Bu Banka)</label>
+                        <input type="number" id="existing_credits" min="1" max="5" value="1" required>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Kredi Detaylari -->
+                <div class="tab-content" id="tab-loan">
+                    <div class="form-group">
+                        <label for="credit_amount">Talep Edilen Kredi Tutarı (TL)</label>
+                        <input type="number" id="credit_amount" min="10000" max="2500000" value="300000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="duration_months">Kredi Vadesi (Ay)</label>
+                        <input type="number" id="duration_months" min="3" max="72" value="18" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="purpose">Kredi Kullanım Amacı</label>
+                        <select id="purpose" required>
+                            <option value="A40">Yeni Araç</option>
+                            <option value="A41">Kullanılmış Araç</option>
+                            <option value="A42">Mobilya / Ev Eşyası</option>
+                            <option value="A43" selected>Radyo / TV</option>
+                            <option value="A44">Ev Aletleri</option>
+                            <option value="A45">Tamirat / Onarım</option>
+                            <option value="A46">Eğitim</option>
+                            <option value="A47">Tatil</option>
+                            <option value="A48">Mesleki Yeniden Eğitim</option>
+                            <option value="A49">İş / Ticaret</option>
+                            <option value="A410">Diğer</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="other_debtors">Diğer Borçlular / Garantörler</label>
+                        <select id="other_debtors" required>
+                            <option value="A101" selected>Yok</option>
+                            <option value="A102">Ortak Başvuran</option>
+                            <option value="A103">Garantör</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Kisisel & Is -->
+                <div class="tab-content" id="tab-personal">
+                    <div class="form-group">
+                        <label for="age">Yaş</label>
+                        <input type="number" id="age" min="18" max="90" value="35" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="personal_status_sex">Kişisel Durum & Cinsiyet</label>
+                        <select id="personal_status_sex" required>
+                            <option value="A91">Erkek: Boşanmış/Ayrı</option>
+                            <option value="A92">Kadın: Boşanmış/Ayrı/Evli</option>
+                            <option value="A93" selected>Erkek: Bekar</option>
+                            <option value="A94">Erkek: Evli/Dul</option>
+                            <option value="A95">Kadın: Bekar</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employment_since">Mevcut İş Süresi</label>
+                        <select id="employment_since" required>
+                            <option value="A71">İşsiz</option>
+                            <option value="A72">&lt; 1 yıl</option>
+                            <option value="A73" selected>1 - 4 yıl arası</option>
+                            <option value="A74">4 - 7 yıl arası</option>
+                            <option value="A75">&gt;= 7 yıl</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="job">Mesleki Nitelik</label>
+                        <select id="job" required>
+                            <option value="A171">İşsiz / Vasıfsız - Yerleşik Değil</option>
+                            <option value="A172">Vasıfsız - Yerleşik</option>
+                            <option value="A173" selected>Nitelikli Çalışan / Memur</option>
+                            <option value="A174">Yönetici / Serbest Meslek / Nitelikli</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="housing">Konut Durumu</label>
+                        <select id="housing" required>
+                            <option value="A151">Kira</option>
+                            <option value="A152" selected>Ev Sahibi</option>
+                            <option value="A153">Ücretsiz / Lojman</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="property">Mülk Durumu</label>
+                        <select id="property" required>
+                            <option value="A121" selected>Gayrimenkul</option>
+                            <option value="A122">Yapı Kooperatifi / Hayat Sigortası</option>
+                            <option value="A123">Araba veya Diğer</option>
+                            <option value="A124">Bilinmiyor / Mülk Yok</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="residence_since">Mevcut Adreste İkamet Süresi (Yıl)</label>
+                        <input type="number" id="residence_since" min="1" max="10" value="3" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="num_dependents">Bakmakla Yükümlü Kişi Sayısı</label>
+                        <input type="number" id="num_dependents" min="1" max="5" value="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="telephone">Telefon Durumu</label>
+                        <select id="telephone" required>
+                            <option value="A191">Yok</option>
+                            <option value="A192" selected>Kayıtlı (Müşteri adına)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="foreign_worker">Yabancı İşçi Durumu</label>
+                        <select id="foreign_worker" required>
+                            <option value="A201" selected>Evet</option>
+                            <option value="A202">Hayır</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-block" id="submit-btn">
+                        <span id="btn-text"><i class="fa-solid fa-calculator"></i> Analiz Et</span>
+                        <span id="btn-spinner" class="spinner hide"></span>
+                    </button>
+                </div>
+            </form>
+        </aside>
+
+        <!-- Main Panel: XAI & LLM Rapor Sonuclari -->
+        <main class="main-content">
+            <!-- Top Navigation / Stats bar -->
+            <header class="main-header glass">
+                <div class="header-title">
+                    <h1>Kredi Karar Analizi & Açıklanabilirlik Dashboard</h1>
+                    <p id="system-status"><span class="status-indicator online"></span> Sistem Hazır</p>
+                </div>
+
+            </header>
+
+            <!-- Degerlendirme Sonuclari -->
+            <div id="results-container" class="results-wrapper hide">
+                <!-- Grid Row 1: Ozet Kartlar ve Olasilik Gostergesi -->
+                <div class="results-grid-top">
+                    <!-- Olasilik Gauge -->
+                    <div class="card score-card glass animate-fade-in">
+                        <h3>Kredi Risk Değerlendirmesi</h3>
+                        <div class="gauge-wrapper">
+                            <svg class="progress-ring" width="200" height="200">
+                                <circle class="progress-ring__circle-bg" stroke="#1f293d" stroke-width="16" fill="transparent" r="80" cx="100" cy="100"/>
+                                <circle id="progress-circle" class="progress-ring__circle" stroke="#10b981" stroke-width="16" fill="transparent" r="80" cx="100" cy="100"/>
+                            </svg>
+                            <div class="gauge-text">
+                                <span id="risk-percent" class="score-num">0%</span>
+                                <span id="risk-text" class="score-label">Düşük Risk</span>
+                            </div>
+                        </div>
+                        <div class="probability-details">
+                            <span class="prob-good"><i class="fa-solid fa-circle-check text-success"></i> Kabul Olasılığı: <strong id="prob-good-val">0%</strong></span>
+                            <span class="prob-bad"><i class="fa-solid fa-circle-xmark text-danger"></i> Ret Olasılığı: <strong id="prob-bad-val">0%</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Hızlı Analiz Kartları -->
+                    <div class="stats-cards-wrapper">
+                        <div class="card stat-card glass animate-fade-in-delayed">
+                            <div class="stat-icon bg-info">
+                                <i class="fa-solid fa-stopwatch"></i>
+                            </div>
+                            <div class="stat-data">
+                                <span class="stat-title">İşlem Süresi</span>
+                                <span id="processing-time" class="stat-value">0 ms</span>
+                            </div>
+                        </div>
+
+                        <div class="card stat-card glass animate-fade-in-delayed">
+                            <div class="stat-icon bg-warning">
+                                <i class="fa-solid fa-coins"></i>
+                            </div>
+                            <div class="stat-data">
+                                <span class="stat-title">Talep Miktarı</span>
+                                <span id="stat-amount" class="stat-value">0 TL</span>
+                            </div>
+                        </div>
+
+                        <div class="card stat-card glass animate-fade-in-delayed">
+                            <div class="stat-icon bg-purple">
+                                <i class="fa-solid fa-calendar-days"></i>
+                            </div>
+                            <div class="stat-data">
+                                <span class="stat-title">Kredi Vadesi</span>
+                                <span id="stat-duration" class="stat-value">0 Ay</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid Row 2: XAI Model Grafikleri -->
+                <div class="results-grid-xai">
+                    <div class="card xai-card glass">
+                        <div class="xai-header">
+                            <h3><i class="fa-solid fa-chart-bar"></i> Açıklanabilir Yapay Zeka (XAI) Analizi</h3>
+                            <!-- XAI Tab basliklari -->
+                            <div class="xai-tabs">
+                                <button class="xai-tab-btn active" data-xai-tab="tab-combined">Birleşik Önem</button>
+                                <button class="xai-tab-btn" data-xai-tab="tab-shap">SHAP (Global)</button>
+                                <button class="xai-tab-btn" data-xai-tab="tab-lime">LIME (Lokal)</button>
+                            </div>
+                        </div>
+
+                        <div class="xai-body">
+                            <!-- Combined Chart -->
+                            <div class="xai-tab-content active" id="tab-combined">
+                                <p class="chart-desc"><i class="fa-solid fa-info-circle"></i> SHAP (Global model davranışı) ve LIME (Bu müşteriye özel karar davranışı) yöntemlerinin normalleştirilmiş ağırlıklı birleşimidir.</p>
+                                <div class="chart-container">
+                                    <canvas id="combined-chart"></canvas>
+                                </div>
+                            </div>
+                            <!-- SHAP Chart -->
+                            <div class="xai-tab-content" id="tab-shap">
+                                <p class="chart-desc"><i class="fa-solid fa-info-circle"></i> SHAP değerleri, ilgili özelliğin kredi risk skorunu baz değerden ne kadar yukarı (+) veya aşağı (-) çektiğini gösterir.</p>
+                                <div class="chart-container">
+                                    <canvas id="shap-chart"></canvas>
+                                </div>
+                            </div>
+                            <!-- LIME Chart -->
+                            <div class="xai-tab-content" id="tab-lime">
+                                <p class="chart-desc"><i class="fa-solid fa-info-circle"></i> LIME, müşterinin verilerine çok yakın yapay örnekler üreterek yerel karar sınırlarını ve bu başvuruya özel en kritik koşulları çıkarır.</p>
+                                <div class="chart-container">
+                                    <canvas id="lime-chart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid Row 3: LLM Karar Raporu (KVKK Uyumlu) -->
+                <div class="results-grid-llm">
+                    <div class="card llm-card glass">
+                        <div class="llm-header">
+                            <h3><i class="fa-solid fa-robot"></i> LLM Doğal Dil Değerlendirme Raporu</h3>
+                            <span id="llm-model-badge" class="badge bg-purple"><i class="fa-solid fa-brain"></i> Llama-3.3</span>
+                        </div>
+                        <div class="llm-body markdown-body" id="llm-report-content">
+                            <!-- Buraya Markdown render edilmis LLM raporu gelecek -->
+                            <div class="placeholder-loading">
+                                <div class="bar animate-pulse"></div>
+                                <div class="bar animate-pulse"></div>
+                                <div class="bar animate-pulse"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Welcome / Empty State -->
+            <div id="welcome-container" class="welcome-wrapper glass animate-fade-in">
+                <i class="fa-solid fa-chart-pie welcome-icon"></i>
+                <h2>Analiz Başlatın</h2>
+                <p>Kredi başvurusu için sol panelden müşteri verilerini girin veya hazır profillerden birini seçerek <strong>"Analiz Et"</strong> butonuna tıklayın.</p>
+                <div class="features-list">
+                    <div class="feature-item">
+                        <i class="fa-solid fa-bolt text-warning"></i>
+                        <span><strong>XGBoost Tahmini:</strong> Gelişmiş makine öğrenmesi modeli ile risk puanlaması.</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fa-solid fa-code text-info"></i>
+                        <span><strong>Tree SHAP & LIME:</strong> Kararları matematiksel olarak açıklayan ikili XAI altyapısı.</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fa-solid fa-comment-dots text-success"></i>
+                        <span><strong>LLM Raporu:</strong> Groq API Llama 3.3 modeli ile KVKK ve GDPR uyumlu Türkçe yasal açıklama raporu.</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Marked.js CDN (for rendering markdown to HTML) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Custom Application Logic -->
+    <script src="/frontend/app.js"></script>
+</body>
+</html>
